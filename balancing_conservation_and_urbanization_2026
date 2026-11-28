@@ -264,22 +264,93 @@ r.futures.parallelpga nprocs=1 repeat=50 subregions=counties@PERMANENT developed
 
 
 ### VALIDATION
-### Validation code can be found at https://github.com/ncsu-landscape-dynamics/GRASS_FUTURES/blob/validation-methods/r.futures/r.futures.validation/r.futures.validation.html
 
-### to run this module, needed to remove the current grass add on and reinstall
-# g.extension operation=remove extension=r.futures -f
-### then run
-# g.extension extension=r.futures url=https://github.com/ncsu-landscape-dynamics/GRASS_FUTURES/tree/validation-methods
+# to run this module, you need to replace the current r.futures.validation.py and r.futures.gridvalidation.py addons with the versions found here: https://github.com/ncsu-landscape-dynamics/GRASS_FUTURES/tree/main/r.futures
 
 
-### created text file called "rules.txt" to convert simulation result into a binary developed/undeveloped raster using the following:
+# created text file called "rules.txt" to convert simulation result into a binary developed/undeveloped raster using the following:
 ###-1 = 0
 ###0 thru 1000 = 1
 
 
-# clip "reference" and "original" to counties subset ### come back to this... I think I need to mask out the PAs and water
-r.mapcalc "urban_2024_clip = if(counties, urban_2024)" # reference
-r.mapcalc "urban_2000_clip = if(counties, urban_2000)" # original
+# run .py code to reclass each hindcast run into developed/undeveloped based on rules.txt file
+
+  import grass.script as gs
+  
+  rules_file = r"D:\FUTURES\secas_sbre_aligned_inputs\rules.txt"
+  
+  n=50 #number of runs
+  
+  for i in range(1, n + 1):
+      gs.run_command('r.reclass', input=f'hindcast_2015_2024_run{i}', output=f'hindcast_2015_2024_run{i}_reclass', rules=rules_file, overwrite=True)
+
+
+# clip "reference" and "original" urban rasters to counties
+r.mapcalc "urban_2024_clip_ref = if(counties@PERMANENT, urban_2024@PERMANENT)" # reference
+r.mapcalc "urban_2000_clip_orig = if(counties@PERMANENT, urban_2000@PERMANENT)" # original
 
 # save a region used as a grid
 g.region res=5000 -a save=grid
+
+r.futures.gridvalidation simulated=hindcast_2015_2024_run1_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run1_grid region=grid nprocs=4
+
+### grid validation
+r.futures.gridvalidation simulated=hindcast_2015_2024_run2_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run2_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run3_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run3_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run4_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run4_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run5_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run5_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run6_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run6_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run7_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run7_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run8_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run8_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run9_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run9_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run10_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run10_grid region=grid nprocs=4
+r.futures.gridvalidation simulated=hindcast_2015_2024_run11_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run11_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run12_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run12_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run13_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run13_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run14_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run14_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run15_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run15_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run16_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run16_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run17_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run17_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run18_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run18_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run19_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run19_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run20_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run20_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run21_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run21_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run22_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run22_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run23_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run23_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run24_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run24_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run25_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run25_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run26_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run26_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run27_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run27_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run28_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run28_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run29_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run29_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run30_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run30_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run31_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run31_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run32_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run32_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run33_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run33_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run34_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run34_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run35_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run35_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run36_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run36_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run37_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run37_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run38_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run38_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run39_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run39_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run40_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run40_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run41_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run41_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run42_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run42_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run43_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run43_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run44_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run44_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run45_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run45_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run46_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run46_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run47_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run47_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run48_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run48_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run49_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run49_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run50_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run50_grid region=grid nprocs=4
+
+
+
+
+
+#####################################################################################################################
+########                                   SIMULATION PERIOD (2025-2100)                                     ########
+#####################################################################################################################
+
+####################################### POTENTIAL SUBMODEL (DERIVE PREDICTORS) ######################################
