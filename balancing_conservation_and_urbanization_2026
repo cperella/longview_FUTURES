@@ -1,8 +1,8 @@
-##### This is the full, clean workflow for the FUTURES model for the EBCI Long View Project using the Console in GRASS GIS (version 8.2.0)
+##### This is the full, clean workflow for the FUTURES model for the EBCI Long View Project using the GRASS GIS (version 8.2.0) console and python shell. Some analysis is done outside of GRASS in R.
 ##### Using data from 2000-2014 for calibration period, 2015-2024 for validation (hindcast period), and 2025-2100 for future projections.
 ##### Note: This is a redo of previous simulations with a clean workflow in a new location (secas_sbre_aligned) set to NAD83 / Conus Albers (EPSG:5070), so that everything is in the same projection and uses the same computational region to avoid misalignement issues
 ##### Therefore, results may change slightly due to difference in random sampling points and stochasticity among replicates, but results in aggregate should be very similar
-##### All input data is located in the PERMANENT mapset, and separate mapsets are used for SSP1, SSP2, and SSP5 simulations
+##### All input data is located in the PERMANENT mapset, and separate mapsets are used for SSP1, SSP2, and SSP5 simulations and HINDCAST validation
 
 ######################################################################## INITIAL STEPS AND DATA PREPARATION ########################################################################
 
@@ -160,7 +160,7 @@ r.mapcalc "agriculture_2014 = if(landuse_2014 >= 81 && landuse_2014 <= 82, 1, nu
 r.grow.distance input=agriculture_2014 distance=dist_agriculture_2014
 
 # compute distance to roads
-r.grow.distance -m input=roads_2014 distance=dist_roads_2014
+r.grow.distance input=roads_2014 distance=dist_roads_2014
 
 # compute road density
 r.null map=roads_2014 null=0
@@ -227,6 +227,12 @@ r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2
 ### PATCH CALIBRATION
 
 # start with overall study area
+
+# mask out roads so they don't affect patch size and shape
+# set 0s as NULL for mask
+r.null map=roads_2014 setnull=0 
+r.mask roads_2014 -i
+
 r.futures.calib development_start=urban_2000 development_end=urban_2014 subregions=counties patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches.txt patch_threshold=1800  -l
 
 # Buncombe
@@ -488,8 +494,7 @@ r.mapcalc "agriculture_2024 = if(landuse_2024 >= 81 && landuse_2024 <= 82, 1, nu
 r.grow.distance input=agriculture_2024 distance=dist_agriculture_2024
 
 # distance to roads
-###r.null map=roads_2024 setnull=0 ### unsure if I need this didn't use it above
-r.grow.distance -m input=roads_2024 distance=dist_roads_2024
+r.grow.distance input=roads_2024 distance=dist_roads_2024
 
 # road density
 r.null map=roads_2024 null=0
@@ -527,18 +532,18 @@ r.mapcalc "urban_change_00_24 = if(urban_2024 == 1, if(urban_2000 == 0, 1, null(
 # to sample only in the counties of the study area, clip the development layer
 r.mapcalc "urban_change_00_24_clip = if(counties, urban_change_00_24)"
 
-# 150,000 in undeveloped areas, 30,000 (5:1 ratio matches tutorial suggestions)
-r.sample.category input=urban_change_00_24_clip output=sample_00_24_180k sampled=counties,devpressure_2024_g2_s8,slope,dist_water_2024_km_log,dist_forest_2024_km_log,dist_agriculture_2024_km_log,dist_roads_2024_km_log,road_dens_2024_perc npoints=150000,30000 --overwrite
-v.db.select map=sample_00_24_180k columns=urban_change_00_24_clip,counties,devpressure_2024_g2_s8,slope,dist_water_2024_km_log,dist_forest_2024_km_log,dist_agriculture_2024_km_log,dist_roads_2024_km_log,road_dens_2024_perc separator=comma file=D:\FUTURES\secas_sbre_aligned_outputs\sampledpts_00_24_180k.csv --overwrite
+# 150,000 in undeveloped areas, 30,000
+r.sample.category input=urban_change_00_24_clip output=sample_00_24_180k sampled=counties,devpressure_2024_g2_s8,slope,dist_water_2024_km_log,dist_forest_2024_km_log,dist_agriculture_2024_km_log,dist_roads_2024_km_log,road_dens_2024_perc npoints=150000,30000
+v.db.select map=sample_00_24_180k columns=urban_change_00_24_clip,counties,devpressure_2024_g2_s8,slope,dist_water_2024_km_log,dist_forest_2024_km_log,dist_agriculture_2024_km_log,dist_roads_2024_km_log,road_dens_2024_perc separator=comma file=D:\FUTURES\secas_sbre_aligned_outputs\sampledpts_00_24_180k.csv
 
 
 ### DEVELOPMENT POTENTIAL
 
 # use the model derived from the orignal calibration period data, updated with 2024 variables
 
-r.futures.potential input=sample_00_24_180k output=D:\FUTURES\secas_sbre_aligned_outputs\potential_2024.csv columns=devpressure_2024_g2_s8,slope,dist_water_2024_km_log,dist_forest_2024_km_log,dist_agriculture_2024_km_log,dist_roads_2024_km_log,road_dens_2024_perc developed_column=urban_change_00_24_clip subregions_column=counties --overwrite
+r.futures.potential input=sample_00_24_180k output=D:\FUTURES\secas_sbre_aligned_outputs\potential_2024.csv columns=devpressure_2024_g2_s8,slope,dist_water_2024_km_log,dist_forest_2024_km_log,dist_agriculture_2024_km_log,dist_roads_2024_km_log,road_dens_2024_perc developed_column=urban_change_00_24_clip subregions_column=counties
 
-r.futures.potsurface input=D:\FUTURES\secas_sbre_aligned_outputs\potential_2024.csv subregions=counties output=suitability_2024 --overwrite
+r.futures.potsurface input=D:\FUTURES\secas_sbre_aligned_outputs\potential_2024.csv subregions=counties output=suitability_2024
 
 r.colors map=suitability_2024 color=byr
 
@@ -548,15 +553,50 @@ r.colors map=suitability_2024 color=byr
 # create demand file
 # this is where the SSP trajectories come in
 
-
-
 # SSP1
-r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2004,urban_2005,urban_2006,urban_2007,urban_2008,urban_2009,urban_2010,urban_2011,urban_2012,urban_2013,urban_2014,urban_2015,urban_2016,urban_2017,urban_2018,urban_2019,urban_2020,urban_2021,urban_2022,urban_2023,urban_2024 subregions=counties observed_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_trend_seer_2000_2024.csv projected_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_proj_ssp1_2025_2100.csv simulation_times=2024,2025,2026,2027,2028,2029,2030,2031,2032,2033,2034,2035,2036,2037,2038,2039,2040,2041,2042,2043,2044,2045,2046,2047,2048,2049,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060,2061,2062,2063,2064,2065,2066,2067,2068,2069,2070,2071,2072,2073,2074,2075,2076,2077,2078,2079,2080,2081,2082,2083,2084,2085,2086,2087,2088,2089,2090,2091,2092,2093,2094,2095,2096,2097,2098,2099,2100 plot=plot_demand_ssp1.pdf demand=demand_ssp1.csv separator=comma
+r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2004,urban_2005,urban_2006,urban_2007,urban_2008,urban_2009,urban_2010,urban_2011,urban_2012,urban_2013,urban_2014,urban_2015,urban_2016,urban_2017,urban_2018,urban_2019,urban_2020,urban_2021,urban_2022,urban_2023,urban_2024 subregions=counties observed_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_trend_seer_2000_2024.csv projected_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_proj_ssp1_2025_2100.csv simulation_times=2024,2025,2026,2027,2028,2029,2030,2031,2032,2033,2034,2035,2036,2037,2038,2039,2040,2041,2042,2043,2044,2045,2046,2047,2048,2049,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060,2061,2062,2063,2064,2065,2066,2067,2068,2069,2070,2071,2072,2073,2074,2075,2076,2077,2078,2079,2080,2081,2082,2083,2084,2085,2086,2087,2088,2089,2090,2091,2092,2093,2094,2095,2096,2097,2098,2099,2100 plot=D:\FUTURES\secas_sbre_aligned_outputs\plot_demand_ssp1.pdf demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_ssp1.csv separator=comma
 
 # SSP2
-r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2004,urban_2005,urban_2006,urban_2007,urban_2008,urban_2009,urban_2010,urban_2011,urban_2012,urban_2013,urban_2014,urban_2015,urban_2016,urban_2017,urban_2018,urban_2019,urban_2020,urban_2021,urban_2022,urban_2023,urban_2024 subregions=counties observed_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_trend_seer_2000_2024.csv projected_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_proj_ssp2_2025_2100.csv simulation_times=2024,2025,2026,2027,2028,2029,2030,2031,2032,2033,2034,2035,2036,2037,2038,2039,2040,2041,2042,2043,2044,2045,2046,2047,2048,2049,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060,2061,2062,2063,2064,2065,2066,2067,2068,2069,2070,2071,2072,2073,2074,2075,2076,2077,2078,2079,2080,2081,2082,2083,2084,2085,2086,2087,2088,2089,2090,2091,2092,2093,2094,2095,2096,2097,2098,2099,2100 plot=plot_demand_ssp2.pdf demand=demand_ssp2.csv separator=comma
+r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2004,urban_2005,urban_2006,urban_2007,urban_2008,urban_2009,urban_2010,urban_2011,urban_2012,urban_2013,urban_2014,urban_2015,urban_2016,urban_2017,urban_2018,urban_2019,urban_2020,urban_2021,urban_2022,urban_2023,urban_2024 subregions=counties observed_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_trend_seer_2000_2024.csv projected_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_proj_ssp2_2025_2100.csv simulation_times=2024,2025,2026,2027,2028,2029,2030,2031,2032,2033,2034,2035,2036,2037,2038,2039,2040,2041,2042,2043,2044,2045,2046,2047,2048,2049,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060,2061,2062,2063,2064,2065,2066,2067,2068,2069,2070,2071,2072,2073,2074,2075,2076,2077,2078,2079,2080,2081,2082,2083,2084,2085,2086,2087,2088,2089,2090,2091,2092,2093,2094,2095,2096,2097,2098,2099,2100 plot=D:\FUTURES\secas_sbre_aligned_outputs\plot_demand_ssp2.pdf demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_ssp2.csv separator=comma
 
 # SSP5
-r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2004,urban_2005,urban_2006,urban_2007,urban_2008,urban_2009,urban_2010,urban_2011,urban_2012,urban_2013,urban_2014,urban_2015,urban_2016,urban_2017,urban_2018,urban_2019,urban_2020,urban_2021,urban_2022,urban_2023,urban_2024 subregions=counties observed_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_trend_seer_2000_2024.csv projected_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_proj_ssp5_2025_2100.csv simulation_times=2024,2025,2026,2027,2028,2029,2030,2031,2032,2033,2034,2035,2036,2037,2038,2039,2040,2041,2042,2043,2044,2045,2046,2047,2048,2049,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060,2061,2062,2063,2064,2065,2066,2067,2068,2069,2070,2071,2072,2073,2074,2075,2076,2077,2078,2079,2080,2081,2082,2083,2084,2085,2086,2087,2088,2089,2090,2091,2092,2093,2094,2095,2096,2097,2098,2099,2100 plot=plot_demand_ssp5.pdf demand=demand_ssp5.csv separator=comma
+r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2004,urban_2005,urban_2006,urban_2007,urban_2008,urban_2009,urban_2010,urban_2011,urban_2012,urban_2013,urban_2014,urban_2015,urban_2016,urban_2017,urban_2018,urban_2019,urban_2020,urban_2021,urban_2022,urban_2023,urban_2024 subregions=counties observed_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_trend_seer_2000_2024.csv projected_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_proj_ssp5_2025_2100.csv simulation_times=2024,2025,2026,2027,2028,2029,2030,2031,2032,2033,2034,2035,2036,2037,2038,2039,2040,2041,2042,2043,2044,2045,2046,2047,2048,2049,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060,2061,2062,2063,2064,2065,2066,2067,2068,2069,2070,2071,2072,2073,2074,2075,2076,2077,2078,2079,2080,2081,2082,2083,2084,2085,2086,2087,2088,2089,2090,2091,2092,2093,2094,2095,2096,2097,2098,2099,2100 plot=D:\FUTURES\secas_sbre_aligned_outputs\plot_demand_ssp5.pdf demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_ssp5.csv separator=comma
+
+### PATCH CALIBRATION
+
+# mask out roads so they don't affect patch size and shape
+# set 0s as NULL for mask
+r.null map=roads_2024 setnull=0 
+r.mask roads_2024 -i
+
+## generate new patch library (but no need to recalibrate, keeping all parameters the same
+r.futures.calib development_start=urban_2000 development_end=urban_2024 subregions=counties patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches_sim.txt patch_threshold=1800  -l --overwrite
 
 
+### FUTURES SIMULATION
+
+# everything is ready to run r.futures.pga:
+
+### SSP1
+
+# change to SSP1 mapset and set the saved computational region
+g.mapset mapset=SSP1
+g.region region=master_sbre_grid -p
+
+r.futures.parallelpga nprocs=2 repeat=50 subregions=counties@PERMANENT developed=urban_2024@PERMANENT predictors=slope@PERMANENT,dist_water_2024_km_log@PERMANENT,dist_forest_2024_km_log@PERMANENT,dist_agriculture_2024_km_log@PERMANENT,dist_roads_2024_km_log@PERMANENT,road_dens_2024_perc@PERMANENT devpot_params=D:\FUTURES\secas_sbre_aligned_outputs\potential_2024.csv development_pressure=devpressure_2024_g2_s8@PERMANENT n_dev_neighbourhood=8 development_pressure_approach=gravity gamma=2 scaling_factor=1 demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_ssp1.csv discount_factor=0.5 compactness_mean=0.9 compactness_range=0.05 patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches_sim.txt num_neighbors=4 seed_search=random random_seed=1 incentive_power=4 output=ssp1_infill output_series=ssp1_infill
+
+### SSP2
+
+# change to SSP2 mapset and set the saved computational region
+g.mapset mapset=SSP2
+g.region region=master_sbre_grid -p
+
+r.futures.parallelpga nprocs=2 repeat=50 subregions=counties@PERMANENT developed=urban_2024@PERMANENT predictors=slope@PERMANENT,dist_water_2024_km_log@PERMANENT,dist_forest_2024_km_log@PERMANENT,dist_agriculture_2024_km_log@PERMANENT,dist_roads_2024_km_log@PERMANENT,road_dens_2024_perc@PERMANENT devpot_params=D:\FUTURES\secas_sbre_aligned_outputs\potential_2024.csv development_pressure=devpressure_2024_g2_s8@PERMANENT n_dev_neighbourhood=8 development_pressure_approach=gravity gamma=2 scaling_factor=1 demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_ssp2.csv discount_factor=0.5 compactness_mean=0.9 compactness_range=0.05 patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches_sim.txt num_neighbors=4 seed_search=random random_seed=1 output=ssp2 output_series=ssp2
+
+### SSP5
+
+# change to SSP5 mapset and set the saved computational region
+g.mapset mapset=SSP5
+g.region region=master_sbre_grid -p
+
+r.futures.parallelpga nprocs=2 repeat=50 subregions=counties@PERMANENT developed=urban_2024@PERMANENT predictors=slope@PERMANENT,dist_water_2024_km_log@PERMANENT,dist_forest_2024_km_log@PERMANENT,dist_agriculture_2024_km_log@PERMANENT,dist_roads_2024_km_log@PERMANENT,road_dens_2024_perc@PERMANENT devpot_params=D:\FUTURES\secas_sbre_aligned_outputs\potential_2024.csv development_pressure=devpressure_2024_g2_s8@PERMANENT n_dev_neighbourhood=8 development_pressure_approach=gravity gamma=2 scaling_factor=1 demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_ssp5.csv discount_factor=0.5 compactness_mean=0.9 compactness_range=0.05 patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches_sim.txt num_neighbors=4 seed_search=random random_seed=1 incentive_power=0.25 output=ssp5_sprawl output_series=ssp5_sprawl
