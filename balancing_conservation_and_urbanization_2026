@@ -134,10 +134,10 @@ r.mapcalc "urban_2024 = if(landuse_2024 >= 21 && landuse_2024 <= 24, 1, if(landu
 
 
 #############################################################################################################################################################
-########################                             SET UP VARIABLES FOR HINDCAST PERIOD (2000-2014)                               #########################
+########################               SET UP VARIABLES FOR CALIBRATION (2000-2014) AND HINDCAST (2015-2024) PERIODS                #########################
 #############################################################################################################################################################
 
-######################################################## POTENTIAL SUBMODEL (DERIVE PREDICTORS) #############################################################
+### POTENTIAL SUBMODEL (DERIVE PREDICTORS)
 
 ### DERIVE PREDICTORS FROM LANDUSE, PROTECTED AREAS, AND ROADS RASTERS
 # predictors were extensively tested in previous model runs
@@ -206,6 +206,7 @@ r.report map=urban_change_00_14_clip units=h,c,p
 r.sample.category input=urban_change_00_14_clip output=sample_00_14_180k sampled=counties,devpressure_2014_g2_s8,slope,dist_water_2014_km_log,dist_forest_2014_km_log,dist_agriculture_2014_km_log,dist_roads_2014_km_log,road_dens_2014_perc npoints=150000,30000 --overwrite
 v.db.select map=sample_00_14_180k columns=urban_change_00_14_clip,counties,devpressure_2014_g2_s8,slope,dist_water_2014_km_log,dist_forest_2014_km_log,dist_agriculture_2014_km_log,dist_roads_2014_km_log,road_dens_2014_perc separator=comma file=D:\FUTURES\secas_sbre_aligned_outputs\sampledpts_00_14_180k.csv --overwrite
 
+
 ### DEVELOPMENT POTENTIAL
 
 # find the best model for predicting urbanization with r.futures.potential by trying different combinations of predictions (tested extensively in previous model runs)
@@ -215,10 +216,12 @@ r.futures.potsurface input=D:\FUTURES\secas_sbre_aligned_outputs\potential_2014.
 
 r.colors map=suitability_2014 color=byr
 
+
 ### DEMAND SUBMODEL
 
 # create demand file
-r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2004,urban_2005,urban_2006,urban_2007,urban_2008,urban_2009,urban_2010,urban_2011,urban_2012,urban_2013,urban_2014 subregions=counties observed_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_trend_seer_2000_2014.csv projected_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_proj_seer_2015_2024.csv simulation_times=2015,2016,2017,2018,2019,2020,2021,2022,2023,2024 plot=D:\FUTURES\secas_sbre_aligned_outputs\plot_demand_seer_2000_2024.pdf demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_seer_2000_2024.csv separator=comma
+### NOTE: simulation years should start with your initial/baseline year, otherwise it will skip the first year of growth 
+r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2004,urban_2005,urban_2006,urban_2007,urban_2008,urban_2009,urban_2010,urban_2011,urban_2012,urban_2013,urban_2014 subregions=counties observed_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_trend_seer_2000_2014.csv projected_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_proj_seer_2015_2024.csv simulation_times=2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024 plot=D:\FUTURES\secas_sbre_aligned_outputs\plot_demand_seer_2015_2024.pdf demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_seer_2015_2024.csv separator=comma --overwrite
 
 
 ### PATCH CALIBRATION
@@ -226,14 +229,13 @@ r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2
 # start with overall study area
 r.futures.calib development_start=urban_2000 development_end=urban_2014 subregions=counties patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches.txt patch_threshold=1800  -l
 
-
 # Buncombe
 v.to.rast input=counties type=area where="FIPS == 37021" use=attr attribute_column=FIPS output=buncombe
 g.region raster=buncombe zoom=buncombe -p
 
 ### NOTE: got an error trying to run the code below: (WARNING: No data base element files found\ERROR: Running r.futures.pga failed.\The subprocess ended with a non-zero return code: 3221225781)
 ### Seems to have been an error with GRASS 8.2 vs 8.4 versions; reinstalled r.futures in the GRASS terminal and that fixed the problem wihtout causing any issues in my current GRASS session
-r.futures.calib development_start=urban_2000 development_end=urban_2014 subregions=buncombe patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches_buncombe_2000_2014.txt calibration_results=D:\FUTURES\secas_sbre_aligned_outputs\calib_buncombe_2000_2014.csv patch_threshold=1800 repeat=5 compactness_mean=0.1,0.3,0.5,0.7,0.9 compactness_range=0.1,0.05 discount_factor=0.1,0.3,0.5,0.7,0.9 predictors=slope,dist_water_2014_km_log,dist_forest_2014_km_log,dist_agriculture_2014_km_log,dist_roads_2014_km_log,road_dens_2014_perc demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_seer_2000_2024.csv devpot_params=D:\FUTURES\secas_sbre_aligned_outputs\potential_2014.csv num_neighbors=4 seed_search=probability development_pressure=devpressure_2014_g2_s8 development_pressure_approach=gravity n_dev_neighbourhood=8 gamma=2 scaling_factor=1
+r.futures.calib development_start=urban_2000 development_end=urban_2014 subregions=buncombe patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches_buncombe_2000_2014.txt calibration_results=D:\FUTURES\secas_sbre_aligned_outputs\calib_buncombe_2000_2014.csv patch_threshold=1800 repeat=5 compactness_mean=0.1,0.3,0.5,0.7,0.9 compactness_range=0.1,0.05 discount_factor=0.1,0.3,0.5,0.7,0.9 predictors=slope,dist_water_2014_km_log,dist_forest_2014_km_log,dist_agriculture_2014_km_log,dist_roads_2014_km_log,road_dens_2014_perc demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_seer_2015_2024.csv devpot_params=D:\FUTURES\secas_sbre_aligned_outputs\potential_2014.csv num_neighbors=4 seed_search=probability development_pressure=devpressure_2014_g2_s8 development_pressure_approach=gravity n_dev_neighbourhood=8 gamma=2 scaling_factor=1
 
 g.region region=master_sbre_grid -p
 
@@ -241,7 +243,7 @@ g.region region=master_sbre_grid -p
 v.to.rast input=counties type=area where="FIPS == 47009" use=attr attribute_column=FIPS output=blount
 g.region raster=blount zoom=blount -p
 
-r.futures.calib development_start=urban_2000 development_end=urban_2014 subregions=blount patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches_blount_2000_2014.txt calibration_results=D:\FUTURES\secas_sbre_aligned_outputs\calib_blount_2000_2014.csv patch_threshold=1800 repeat=5 compactness_mean=0.1,0.3,0.5,0.7,0.9 compactness_range=0.1,0.05 discount_factor=0.1,0.3,0.5,0.7,0.9 predictors=slope,dist_water_2014_km_log,dist_forest_2014_km_log,dist_agriculture_2014_km_log,dist_roads_2014_km_log,road_dens_2014_perc demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_seer_2000_2024.csv devpot_params=D:\FUTURES\secas_sbre_aligned_outputs\potential_2014.csv num_neighbors=4 seed_search=probability development_pressure=devpressure_2014_g2_s8 development_pressure_approach=gravity n_dev_neighbourhood=8 gamma=2 scaling_factor=1
+r.futures.calib development_start=urban_2000 development_end=urban_2014 subregions=blount patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches_blount_2000_2014.txt calibration_results=D:\FUTURES\secas_sbre_aligned_outputs\calib_blount_2000_2014.csv patch_threshold=1800 repeat=5 compactness_mean=0.1,0.3,0.5,0.7,0.9 compactness_range=0.1,0.05 discount_factor=0.1,0.3,0.5,0.7,0.9 predictors=slope,dist_water_2014_km_log,dist_forest_2014_km_log,dist_agriculture_2014_km_log,dist_roads_2014_km_log,road_dens_2014_perc demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_seer_2015_2024.csv devpot_params=D:\FUTURES\secas_sbre_aligned_outputs\potential_2014.csv num_neighbors=4 seed_search=probability development_pressure=devpressure_2014_g2_s8 development_pressure_approach=gravity n_dev_neighbourhood=8 gamma=2 scaling_factor=1
 
 g.region region=master_sbre_grid -p
 
@@ -249,9 +251,10 @@ g.region region=master_sbre_grid -p
 v.to.rast input=counties type=area where="FIPS == 37099" use=attr attribute_column=FIPS output=jackson
 g.region raster=jackson zoom=jackson -p
 
-r.futures.calib development_start=urban_2000 development_end=urban_2014 subregions=jackson patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches_jackson_2000_2014.txt calibration_results=D:\FUTURES\secas_sbre_aligned_outputs\calib_jackson_2000_2014.csv patch_threshold=1800 repeat=5 compactness_mean=0.1,0.3,0.5,0.7,0.9 compactness_range=0.1,0.05 discount_factor=0.1,0.3,0.5,0.7,0.9 predictors=slope,dist_water_2014_km_log,dist_forest_2014_km_log,dist_agriculture_2014_km_log,dist_roads_2014_km_log,road_dens_2014_perc demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_seer_2000_2024.csv devpot_params=D:\FUTURES\secas_sbre_aligned_outputs\potential_2014.csv num_neighbors=4 seed_search=probability development_pressure=devpressure_2014_g2_s8 development_pressure_approach=gravity n_dev_neighbourhood=8 gamma=2 scaling_factor=1
+r.futures.calib development_start=urban_2000 development_end=urban_2014 subregions=jackson patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches_jackson_2000_2014.txt calibration_results=D:\FUTURES\secas_sbre_aligned_outputs\calib_jackson_2000_2014.csv patch_threshold=1800 repeat=5 compactness_mean=0.1,0.3,0.5,0.7,0.9 compactness_range=0.1,0.05 discount_factor=0.1,0.3,0.5,0.7,0.9 predictors=slope,dist_water_2014_km_log,dist_forest_2014_km_log,dist_agriculture_2014_km_log,dist_roads_2014_km_log,road_dens_2014_perc demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_seer_2015_2024.csv devpot_params=D:\FUTURES\secas_sbre_aligned_outputs\potential_2014.csv num_neighbors=4 seed_search=probability development_pressure=devpressure_2014_g2_s8 development_pressure_approach=gravity n_dev_neighbourhood=8 gamma=2 scaling_factor=1
 
 g.region region=master_sbre_grid -p
+
 
 ######## FUTURES SIMULATION #########
 
@@ -259,98 +262,301 @@ g.region region=master_sbre_grid -p
 g.mapset mapset=HINDCAST
 g.region region=master_sbre_grid -p
 
-# everything is ready to run r.futures.pga:
-r.futures.parallelpga nprocs=1 repeat=50 subregions=counties@PERMANENT developed=urban_2014@PERMANENT predictors=slope@PERMANENT,dist_water_2014_km_log@PERMANENT,dist_forest_2014_km_log@PERMANENT,dist_agriculture_2014_km_log@PERMANENT,dist_roads_2014_km_log@PERMANENT,road_dens_2014_perc@PERMANENT devpot_params=D:\FUTURES\secas_sbre_aligned_outputs\potential_2014.csv development_pressure=devpressure_2014_g2_s8@PERMANENT n_dev_neighbourhood=8 development_pressure_approach=gravity gamma=2 scaling_factor=1 demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_seer_2000_2024.csv discount_factor=0.5 compactness_mean=0.9 compactness_range=0.05 patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches.txt num_neighbors=4 seed_search=random random_seed=1 output=hindcast_2015_2024 output_series=hindcast_2015_2024
+# everything is ready to run r.futures.pga
+### NOTE: once again, simulation years should start with your initial/baseline year, otherwise it will skip the first year of growth 
+r.futures.parallelpga nprocs=1 repeat=50 subregions=counties@PERMANENT developed=urban_2014@PERMANENT predictors=slope@PERMANENT,dist_water_2014_km_log@PERMANENT,dist_forest_2014_km_log@PERMANENT,dist_agriculture_2014_km_log@PERMANENT,dist_roads_2014_km_log@PERMANENT,road_dens_2014_perc@PERMANENT devpot_params=D:\FUTURES\secas_sbre_aligned_outputs\potential_2014.csv development_pressure=devpressure_2014_g2_s8@PERMANENT n_dev_neighbourhood=8 development_pressure_approach=gravity gamma=2 scaling_factor=1 demand=D:\FUTURES\secas_sbre_aligned_outputs\demand_seer_2015_2024.csv discount_factor=0.5 compactness_mean=0.9 compactness_range=0.05 patch_sizes=D:\FUTURES\secas_sbre_aligned_outputs\patches.txt num_neighbors=4 seed_search=random random_seed=1 output=hindcast_2015_2024 output_series=hindcast_2015_2024 --overwrite
 
 
 ### VALIDATION
 
-# to run this module, you need to replace the current r.futures.validation.py and r.futures.gridvalidation.py addons with the versions found here: https://github.com/ncsu-landscape-dynamics/GRASS_FUTURES/tree/main/r.futures
+### NOTE: to run these modules, you need to replace the current r.futures.validation.py and r.futures.gridvalidation.py addons with the versions found here: https://github.com/ncsu-landscape-dynamics/GRASS_FUTURES/tree/main/r.futures; download the .py files and replace the current versions in your addons directory (e.g., C:\Users\cdperell\AppData\Roaming\GRASS8\addons\scripts)
 
-
-# created text file called "rules.txt" to convert simulation result into a binary developed/undeveloped raster using the following:
-###-1 = 0
-###0 thru 1000 = 1
-
-
-# run .py code to reclass each hindcast run into developed/undeveloped based on rules.txt file
-
-  import grass.script as gs
-  
-  rules_file = r"D:\FUTURES\secas_sbre_aligned_inputs\rules.txt"
-  
-  n=50 #number of runs
-  
-  for i in range(1, n + 1):
-      gs.run_command('r.reclass', input=f'hindcast_2015_2024_run{i}', output=f'hindcast_2015_2024_run{i}_reclass', rules=rules_file, overwrite=True)
-
-
-# clip "reference" and "original" urban rasters to counties
+# clip "reference" and "original" urban rasters to counties (based on urban rasters which already have water and PAs masked out)
 r.mapcalc "urban_2024_clip_ref = if(counties@PERMANENT, urban_2024@PERMANENT)" # reference
 r.mapcalc "urban_2000_clip_orig = if(counties@PERMANENT, urban_2000@PERMANENT)" # original
 
-# save a region used as a grid
+# TABULAR VALIDATION (hits, misses, false alarms, etc., non-spatial)
+
+# create text file called "rules.txt" to convert simulation result into a binary developed/undeveloped raster using the following:
+###-1 = 0
+###0 thru 1000 = 1
+
+# run .py code to reclass each hindcast run into developed/undeveloped based on rules.txt file and calculate land change metrics; following saved as tabular_validation_loop.py
+
+      import grass.script as gs
+      import json
+      
+      rules_file = r"D:\FUTURES\secas_sbre_aligned_inputs\rules.txt"
+      
+      metrics = []
+      n=50 #number of runs
+      
+      for i in range(1, n + 1):
+      	gs.run_command('r.reclass', input=f'hindcast_2015_2024_run{i}', output=f'hindcast_2015_2024_run{i}_reclass', rules=rules_file, overwrite=True)    
+      	metrics.append(json.loads(gs.read_command('r.futures.validation', simulated=f'hindcast_2015_2024_run{i}_reclass', reference='urban_2024_clip_ref', original='urban_2000_clip_orig', format='json')))
+      
+      # Scale metrics and compute derived fields
+      for m in metrics:
+          m["hits"] *= 100
+          m["misses"] *= 100
+          m["false_alarms"] *= 100
+          m["figure_of_merit"] *= 100
+          m["null_successes"] *= 100
+          m["initially_developed"] *= 100
+          m["quantity_error"] = m["misses"] - m["false_alarms"]
+          m["total_error"] = m["misses"] + m["false_alarms"]
+          m["allocation_error"] = m["total_error"] - m["quantity_error"]
+      
+      # Print as a table
+      fields = ["hits", "misses", "false_alarms", "figure_of_merit", "null_successes", 
+                "initially_developed", "quantity_error", "total_error", "allocation_error"]
+      print("\t".join(fields))
+      for m in metrics:
+          print("\t".join(f"{m[f]:.4f}" for f in fields))
+      
+      # Export to csv
+      import csv
+      with open(r'D:\FUTURES\secas_sbre_aligned_outputs\hindcast_metrics.csv', 'w', newline='') as f:
+          writer = csv.DictWriter(f, fieldnames=fields, extrasaction='ignore')
+          writer.writeheader()
+          writer.writerows(metrics))
+
+# to run in the GRASS console:
+python "D:\FUTURES\secas_sbre_aligned_inputs\tabular_validation_loop.py"
+
+### metrics can then be averaged and plotted in R
+
+# GRID VALIDATION (spatial quantity error, allocation error, and figure of merit)
+
+# for grid validation, save a gridded region (using 5km resolution)
 g.region res=5000 -a save=grid
 
+# test first run
 r.futures.gridvalidation simulated=hindcast_2015_2024_run1_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run1_grid region=grid nprocs=4
 
-### grid validation
-r.futures.gridvalidation simulated=hindcast_2015_2024_run2_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run2_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run3_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run3_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run4_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run4_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run5_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run5_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run6_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run6_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run7_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run7_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run8_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run8_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run9_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run9_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run10_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run10_grid region=grid nprocs=4
-r.futures.gridvalidation simulated=hindcast_2015_2024_run11_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run11_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run12_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run12_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run13_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run13_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run14_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run14_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run15_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run15_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run16_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run16_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run17_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run17_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run18_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run18_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run19_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run19_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run20_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run20_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run21_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run21_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run22_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run22_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run23_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run23_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run24_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run24_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run25_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run25_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run26_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run26_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run27_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run27_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run28_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run28_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run29_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run29_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run30_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run30_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run31_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run31_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run32_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run32_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run33_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run33_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run34_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run34_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run35_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run35_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run36_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run36_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run37_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run37_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run38_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run38_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run39_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run39_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run40_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run40_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run41_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run41_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run42_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run42_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run43_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run43_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run44_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run44_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run45_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run45_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run46_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run46_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run47_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run47_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run48_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run48_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run49_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run49_grid region=grid nprocs=4 &
-r.futures.gridvalidation simulated=hindcast_2015_2024_run50_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_disc_run50_grid region=grid nprocs=4
+# then run all in the GRASS terminal
+r.futures.gridvalidation simulated=hindcast_2015_2024_run2_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run2_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run3_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run3_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run4_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run4_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run5_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run5_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run6_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run6_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run7_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run7_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run8_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run8_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run9_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run9_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run10_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run10_grid region=grid nprocs=4
+r.futures.gridvalidation simulated=hindcast_2015_2024_run11_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run11_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run12_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run12_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run13_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run13_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run14_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run14_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run15_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run15_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run16_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run16_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run17_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run17_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run18_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run18_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run19_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run19_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run20_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run20_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run21_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run21_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run22_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run22_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run23_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run23_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run24_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run24_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run25_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run25_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run26_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run26_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run27_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run27_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run28_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run28_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run29_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run29_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run30_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run30_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run31_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run31_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run32_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run32_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run33_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run33_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run34_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run34_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run35_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run35_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run36_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run36_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run37_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run37_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run38_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run38_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run39_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run39_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run40_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run40_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run41_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run41_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run42_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run42_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run43_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run43_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run44_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run44_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run45_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run45_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run46_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run46_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run47_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run47_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run48_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run48_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run49_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run49_grid region=grid nprocs=4 &
+r.futures.gridvalidation simulated=hindcast_2015_2024_run50_reclass reference=urban_2024_clip_ref original=urban_2000_clip_orig output=validation_run50_grid region=grid nprocs=4
+
+# or use a loop in the python shell
+
+      import grass.script as gs
+    
+      n=50 #number of runs
+    
+      for i in range(1, n + 1):
+    	  gs.run_command('r.futures.gridvalidation', simulated=f'hindcast_2015_2024_run{i}_reclass, reference=urban_2024_clip_ref, original=urban_2000_clip_orig, output=f'validation_run{i}_grid', region=grid, nprocs=4, overwrite=True)
+    	  print(f'Completed validation for run {i}')
+
+
+# export each vector file to be used in R
+
+      import grass.script as gs
+      import os
+      
+      output_folder = r"D:\FUTURES\secas_sbre_aligned_outputs\validation_csv"
+      
+      os.makedirs(output_folder, exist_ok=True)
+      
+      for i in range(1, 51):
+          table = gs.read_command(
+              "v.db.select",
+              map=f"validation_run{i}_grid",
+              format="csv"
+          )
+          output_file = os.path.join(
+              output_folder,
+              f"validation_run{i}_grid.csv"
+          )
+          with open(output_file, "w", newline="", encoding="utf-8") as f:
+              f.write(table)
+          print(f"Exported validation run {i}")
+
+# read files into R to average the FOM, Quantity, and Allocation errors
+
+# bring the averaged vector back into GRASS using v.in.ascii
+
+g.region region=grid
+
+# Figure of Merit
+
+v.in.ascii input=D:\FUTURES\secas_sbre_aligned_outputs\validation_csv\mean_fom.csv output=mean_fom separator=comma skip=1 x=2 y=3 cat=1 columns="cat integer, x double precision, y double precision, mean_fom double precision"
+
+v.to.rast input=mean_fom output=mean_fom_raster use=attr attribute_column=mean_fom --overwrite
+
+r.mapcalc "mean_fom_pct = mean_fom_raster * 100"
+
+# visualize results as grid - set color table and add counties vector map with black border and transparent fill, set 0 to null to get rid of bakground color
+r.colors -n map=mean_fom_pct color=grass
+
+r.null map=mean_fom_pct setnull=0
+
+# Allocation error
+
+v.in.ascii input=D:\FUTURES\secas_sbre_aligned_outputs\validation_csv\mean_allocation.csv output=mean_allocation separator=comma skip=1 x=2 y=3 cat=1 columns="cat integer, x double precision, y double precision, mean_allocation double precision"
+
+v.to.rast input=mean_allocation output=mean_allocation_raster use=attr attribute_column=mean_allocation --overwrite
+
+r.mapcalc "mean_allocation_pct = mean_allocation_raster * 100"
+
+r.colors map=mean_allocation_pct color=oranges
+
+r.null map=mean_allocation_pct setnull=0
+
+# Quantity error
+
+v.in.ascii input=D:\FUTURES\secas_sbre_aligned_outputs\validation_csv\mean_quantity.csv output=mean_quantity separator=comma skip=1 x=2 y=3 cat=1 columns="cat integer, x double precision, y double precision, mean_quantity double precision"
+
+v.to.rast input=mean_quantity output=mean_quantity_raster use=attr attribute_column=mean_quantity --overwrite
+
+r.mapcalc "mean_quantity_pct = mean_quantity_raster * 100"
+
+r.colors map=mean_quantity_pct color=blues
+
+r.null map=mean_quantity_pct setnull=0
+
+# export the display
+
+
+#############################################################################################################################################################
+########################                           SET UP VARIABLES FOR SIMULATION PERIOD (2025-2014)                               #########################
+#############################################################################################################################################################
+
+# go back to permanent mapset and reset region
+g.mapset mapset=PERMANENT
+g.region region=master_sbre_grid -p
+
+### POTENTIAL SUBMODEL (DERIVE PREDICTORS)
+
+# derive distance from lakes/rivers
+r.mapcalc "water_2024 = if(landuse_2024 == 11, 1, null())"
+r.grow.distance input=water_2024 distance=dist_water_2024
+
+# distance to forest land 
+r.mapcalc "forest_2024 = if(landuse_2024 >= 41 && landuse_2024 <= 43, 1, null())"
+r.grow.distance input=forest_2024 distance=dist_forest_2024
+
+# distance to ag land
+r.mapcalc "agriculture_2024 = if(landuse_2024 >= 81 && landuse_2024 <= 82, 1, null())"
+r.grow.distance input=agriculture_2024 distance=dist_agriculture_2024
+
+# distance to roads
+###r.null map=roads_2024 setnull=0 ### unsure if I need this didn't use it above
+r.grow.distance -m input=roads_2024 distance=dist_roads_2024
+
+# road density
+r.null map=roads_2024 null=0
+r.neighbors -c input=roads_2024 output=road_dens_2024 size=25 method=average
+
+
+# compute DEVELOPMNENT PRESSURE with r.futures.devpressure module
+# gamma 2 size 8 from calibration tests
+r.futures.devpressure -n input=urban_2024 output=devpressure_2024_g2_s8 method=gravity size=8 gamma=2 scaling_factor=1
+
+
+### RESCALING VARIABLES
+
+# rescale some of the input variables to percentage or km - for distances, convert to km, then log-transform
+r.mapcalc "dist_water_2024_km = dist_water_2024 / 1000"
+r.mapcalc "dist_water_2024_km_log = log(dist_water_2024_km + 1)"
+
+r.mapcalc "dist_forest_2024_km = dist_forest_2024 / 1000"
+r.mapcalc "dist_forest_2024_km_log = log(dist_forest_2024_km + 1)"
+
+r.mapcalc "dist_agriculture_2024_km = dist_agriculture_2024 / 1000"
+r.mapcalc "dist_agriculture_2024_km_log = log(dist_agriculture_2024_km + 1)"
+
+r.mapcalc "dist_roads_2024_km = dist_roads_2024 / 1000"
+r.mapcalc "dist_roads_2024_km_log = log(dist_roads_2024_km + 1)"
+
+r.mapcalc "road_dens_2024_perc = road_dens_2024 * 100"
+
+
+### SAMPLING
+
+# To build multilevel statistical model describing the relation between predictors and observed change, we randomly sample predictors and response variable. Our response variable is new development between 2000 and 2024.
+r.mapcalc "urban_change_00_24 = if(urban_2024 == 1, if(urban_2000 == 0, 1, null()), 0)"
+
+# to sample only in the counties of the study area, clip the development layer
+r.mapcalc "urban_change_00_24_clip = if(counties, urban_change_00_24)"
+
+# 150,000 in undeveloped areas, 30,000 (5:1 ratio matches tutorial suggestions)
+r.sample.category input=urban_change_00_24_clip output=sample_00_24_180k sampled=counties,devpressure_2024_g2_s8,slope,dist_water_2024_km_log,dist_forest_2024_km_log,dist_agriculture_2024_km_log,dist_roads_2024_km_log,road_dens_2024_perc npoints=150000,30000 --overwrite
+v.db.select map=sample_00_24_180k columns=urban_change_00_24_clip,counties,devpressure_2024_g2_s8,slope,dist_water_2024_km_log,dist_forest_2024_km_log,dist_agriculture_2024_km_log,dist_roads_2024_km_log,road_dens_2024_perc separator=comma file=D:\FUTURES\secas_sbre_aligned_outputs\sampledpts_00_24_180k.csv --overwrite
+
+
+### DEVELOPMENT POTENTIAL
+
+# use the model derived from the orignal calibration period data, updated with 2024 variables
+
+r.futures.potential input=sample_00_24_180k output=D:\FUTURES\secas_sbre_aligned_outputs\potential_2024.csv columns=devpressure_2024_g2_s8,slope,dist_water_2024_km_log,dist_forest_2024_km_log,dist_agriculture_2024_km_log,dist_roads_2024_km_log,road_dens_2024_perc developed_column=urban_change_00_24_clip subregions_column=counties --overwrite
+
+r.futures.potsurface input=D:\FUTURES\secas_sbre_aligned_outputs\potential_2024.csv subregions=counties output=suitability_2024 --overwrite
+
+r.colors map=suitability_2024 color=byr
+
+
+### DEMAND SUBMODEL
+
+# create demand file
+# this is where the SSP trajectories come in
 
 
 
+# SSP1
+r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2004,urban_2005,urban_2006,urban_2007,urban_2008,urban_2009,urban_2010,urban_2011,urban_2012,urban_2013,urban_2014,urban_2015,urban_2016,urban_2017,urban_2018,urban_2019,urban_2020,urban_2021,urban_2022,urban_2023,urban_2024 subregions=counties observed_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_trend_seer_2000_2024.csv projected_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_proj_ssp1_2025_2100.csv simulation_times=2024,2025,2026,2027,2028,2029,2030,2031,2032,2033,2034,2035,2036,2037,2038,2039,2040,2041,2042,2043,2044,2045,2046,2047,2048,2049,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060,2061,2062,2063,2064,2065,2066,2067,2068,2069,2070,2071,2072,2073,2074,2075,2076,2077,2078,2079,2080,2081,2082,2083,2084,2085,2086,2087,2088,2089,2090,2091,2092,2093,2094,2095,2096,2097,2098,2099,2100 plot=plot_demand_ssp1.pdf demand=demand_ssp1.csv separator=comma
+
+# SSP2
+r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2004,urban_2005,urban_2006,urban_2007,urban_2008,urban_2009,urban_2010,urban_2011,urban_2012,urban_2013,urban_2014,urban_2015,urban_2016,urban_2017,urban_2018,urban_2019,urban_2020,urban_2021,urban_2022,urban_2023,urban_2024 subregions=counties observed_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_trend_seer_2000_2024.csv projected_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_proj_ssp2_2025_2100.csv simulation_times=2024,2025,2026,2027,2028,2029,2030,2031,2032,2033,2034,2035,2036,2037,2038,2039,2040,2041,2042,2043,2044,2045,2046,2047,2048,2049,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060,2061,2062,2063,2064,2065,2066,2067,2068,2069,2070,2071,2072,2073,2074,2075,2076,2077,2078,2079,2080,2081,2082,2083,2084,2085,2086,2087,2088,2089,2090,2091,2092,2093,2094,2095,2096,2097,2098,2099,2100 plot=plot_demand_ssp2.pdf demand=demand_ssp2.csv separator=comma
+
+# SSP5
+r.futures.demand development=urban_2000,urban_2001,urban_2002,urban_2003,urban_2004,urban_2005,urban_2006,urban_2007,urban_2008,urban_2009,urban_2010,urban_2011,urban_2012,urban_2013,urban_2014,urban_2015,urban_2016,urban_2017,urban_2018,urban_2019,urban_2020,urban_2021,urban_2022,urban_2023,urban_2024 subregions=counties observed_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_trend_seer_2000_2024.csv projected_population=D:\FUTURES\secas_sbre_aligned_inputs\population\pop_proj_ssp5_2025_2100.csv simulation_times=2024,2025,2026,2027,2028,2029,2030,2031,2032,2033,2034,2035,2036,2037,2038,2039,2040,2041,2042,2043,2044,2045,2046,2047,2048,2049,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060,2061,2062,2063,2064,2065,2066,2067,2068,2069,2070,2071,2072,2073,2074,2075,2076,2077,2078,2079,2080,2081,2082,2083,2084,2085,2086,2087,2088,2089,2090,2091,2092,2093,2094,2095,2096,2097,2098,2099,2100 plot=plot_demand_ssp5.pdf demand=demand_ssp5.csv separator=comma
 
 
-#####################################################################################################################
-########                                   SIMULATION PERIOD (2025-2100)                                     ########
-#####################################################################################################################
-
-####################################### POTENTIAL SUBMODEL (DERIVE PREDICTORS) ######################################
