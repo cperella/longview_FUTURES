@@ -596,6 +596,10 @@ r.futures.parallelpga nprocs=2 repeat=50 subregions=counties@PERMANENT developed
 ########################                                          RESULTS AND ANALYSIS                                              #########################
 #############################################################################################################################################################
 
+# EXPORT LAYERS FOR VISUALIZATION IN ARCGIS PRO
+
+r.out.gdal input=urban_2024_clip@PERMANENT output=D:\FUTURES\secas_sbre_aligned_outputs\output_maps\urban_2024_clip.tif format=GTiff
+
 ### For each SSP scenario, create a set of binary rasters; areas that were already developed in 2024 become null, areas that remained undeveloped become 0, new development becomes 1
 
 # SSP1
@@ -660,133 +664,143 @@ r.series input=ssp1_infill_run1_bin,ssp1_infill_run2_bin,ssp1_infill_run3_bin,ss
 # convert to percent probability
 r.mapcalc "ssp1_infill_dev_prob = (ssp1_infill_dev_count / 50.0) * 100.0"
 
+# remove 0 probability
+r.mapcalc "ssp1_infill_dev_prob_final = if(ssp1_infill_dev_prob >= 2, ssp1_infill_dev_prob, null())"
+
 # reclassify to probability bins (moderate, high)
 r.mapcalc "ssp1_infill_dev_prob_class = if(ssp1_infill_dev_prob < 2, null(), if(ssp1_infill_dev_prob <= 20, 1, 2))"
 
 # export as TIF
-r.out.gdal input=ssp1_infill_dev_prob output=D:\FUTURES\secas_sbre_aligned_outputs\output_maps\ssp1_infill_dev_prob.tif format=GTiff
+r.out.gdal input=ssp1_infill_dev_prob_final output=D:\FUTURES\secas_sbre_aligned_outputs\output_maps\ssp1_infill_dev_prob_final.tif format=GTiff
 r.out.gdal input=ssp1_infill_dev_prob_class output=D:\FUTURES\secas_sbre_aligned_outputs\output_maps\ssp1_infill_dev_prob_class.tif format=GTiff
 
-
 # calculate results for intermediate simulation years representing 2050 and 2075
-r.mapcalc “initial_dev_ssp1 = if(ssp1_infill_run1 == 0, 1, null())”
-
-THIS SHOULD BE THE SAME AS URBAN_2024_CLIP_REF - TEST IT OUT AND THEN USE THAT FOR ALL 3 SCENARIOS
+# extract initial development (2024 baseline)
+r.mapcalc "initial_dev_ssp1 = if(ssp1_infill_run1 == 0, 1, null())"
 
 #2050
-r.mapcalc "ssp1_infill_run1_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run1_26, null())"  &
-r.mapcalc "ssp1_infill_run2_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run2_26, null())"  &
-r.mapcalc "ssp1_infill_run3_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run3_26, null())"  &
-r.mapcalc "ssp1_infill_run4_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run4_26, null())"  &
-r.mapcalc "ssp1_infill_run5_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run5_26, null())"  &
-r.mapcalc "ssp1_infill_run6_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run6_26, null())"  &
-r.mapcalc "ssp1_infill_run7_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run7_26, null())"  &
-r.mapcalc "ssp1_infill_run8_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run8_26, null())"  &
-r.mapcalc "ssp1_infill_run9_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run9_26, null())"  &
-r.mapcalc "ssp1_infill_run10_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run10_26, null())"  &
-r.mapcalc "ssp1_infill_run11_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run11_26, null())"  &
-r.mapcalc "ssp1_infill_run12_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run12_26, null())"  &
-r.mapcalc "ssp1_infill_run13_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run13_26, null())"  &
-r.mapcalc "ssp1_infill_run14_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run14_26, null())"  &
-r.mapcalc "ssp1_infill_run15_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run15_26, null())"  &
-r.mapcalc "ssp1_infill_run16_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run16_26, null())"  &
-r.mapcalc "ssp1_infill_run17_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run17_26, null())"  &
-r.mapcalc "ssp1_infill_run18_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run18_26, null())"  &
-r.mapcalc "ssp1_infill_run19_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run19_26, null())"  &
-r.mapcalc "ssp1_infill_run20_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run20_26, null())"  &
-r.mapcalc "ssp1_infill_run21_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run21_26, null())"  &
-r.mapcalc "ssp1_infill_run22_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run22_26, null())"  &
-r.mapcalc "ssp1_infill_run23_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run23_26, null())"  &
-r.mapcalc "ssp1_infill_run24_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run24_26, null())"  &
-r.mapcalc "ssp1_infill_run25_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run25_26, null())"  &
-r.mapcalc "ssp1_infill_run26_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run26_26, null())"  &
-r.mapcalc "ssp1_infill_run27_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run27_26, null())"  &
-r.mapcalc "ssp1_infill_run28_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run28_26, null())"  &
-r.mapcalc "ssp1_infill_run29_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run29_26, null())"  &
-r.mapcalc "ssp1_infill_run30_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run30_26, null())"  &
-r.mapcalc "ssp1_infill_run31_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run31_26, null())"  &
-r.mapcalc "ssp1_infill_run32_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run32_26, null())"  &
-r.mapcalc "ssp1_infill_run33_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run33_26, null())"  &
-r.mapcalc "ssp1_infill_run34_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run34_26, null())"  &
-r.mapcalc "ssp1_infill_run35_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run35_26, null())"  &
-r.mapcalc "ssp1_infill_run36_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run36_26, null())"  &
-r.mapcalc "ssp1_infill_run37_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run37_26, null())"  &
-r.mapcalc "ssp1_infill_run38_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run38_26, null())"  &
-r.mapcalc "ssp1_infill_run39_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run39_26, null())"  &
-r.mapcalc "ssp1_infill_run40_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run40_26, null())"  &
-r.mapcalc "ssp1_infill_run41_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run41_26, null())"  &
-r.mapcalc "ssp1_infill_run42_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run42_26, null())"  &
-r.mapcalc "ssp1_infill_run43_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run43_26, null())"  &
-r.mapcalc "ssp1_infill_run44_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run44_26, null())"  &
-r.mapcalc "ssp1_infill_run45_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run45_26, null())"  &
-r.mapcalc "ssp1_infill_run46_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run46_26, null())"  &
-r.mapcalc "ssp1_infill_run47_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run47_26, null())"  &
-r.mapcalc "ssp1_infill_run48_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run48_26, null())"  &
-r.mapcalc "ssp1_infill_run49_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run49_26, null())"  &
-r.mapcalc "ssp1_infill_run50_26_newdev = if(isnull(urban_2024_clip@PERMANENT), ssp1_infill_run50_26, null())" 
+r.mapcalc "ssp1_infill_run1_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run1_26, null())"  &
+r.mapcalc "ssp1_infill_run2_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run2_26, null())"  &
+r.mapcalc "ssp1_infill_run3_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run3_26, null())"  &
+r.mapcalc "ssp1_infill_run4_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run4_26, null())"  &
+r.mapcalc "ssp1_infill_run5_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run5_26, null())"  &
+r.mapcalc "ssp1_infill_run6_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run6_26, null())"  &
+r.mapcalc "ssp1_infill_run7_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run7_26, null())"  &
+r.mapcalc "ssp1_infill_run8_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run8_26, null())"  &
+r.mapcalc "ssp1_infill_run9_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run9_26, null())"  &
+r.mapcalc "ssp1_infill_run10_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run10_26, null())"  &
+r.mapcalc "ssp1_infill_run11_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run11_26, null())"  &
+r.mapcalc "ssp1_infill_run12_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run12_26, null())"  &
+r.mapcalc "ssp1_infill_run13_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run13_26, null())"  &
+r.mapcalc "ssp1_infill_run14_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run14_26, null())"  &
+r.mapcalc "ssp1_infill_run15_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run15_26, null())"  &
+r.mapcalc "ssp1_infill_run16_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run16_26, null())"  &
+r.mapcalc "ssp1_infill_run17_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run17_26, null())"  &
+r.mapcalc "ssp1_infill_run18_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run18_26, null())"  &
+r.mapcalc "ssp1_infill_run19_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run19_26, null())"  &
+r.mapcalc "ssp1_infill_run20_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run20_26, null())"  &
+r.mapcalc "ssp1_infill_run21_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run21_26, null())"  &
+r.mapcalc "ssp1_infill_run22_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run22_26, null())"  &
+r.mapcalc "ssp1_infill_run23_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run23_26, null())"  &
+r.mapcalc "ssp1_infill_run24_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run24_26, null())"  &
+r.mapcalc "ssp1_infill_run25_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run25_26, null())"  &
+r.mapcalc "ssp1_infill_run26_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run26_26, null())"  &
+r.mapcalc "ssp1_infill_run27_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run27_26, null())"  &
+r.mapcalc "ssp1_infill_run28_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run28_26, null())"  &
+r.mapcalc "ssp1_infill_run29_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run29_26, null())"  &
+r.mapcalc "ssp1_infill_run30_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run30_26, null())"  &
+r.mapcalc "ssp1_infill_run31_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run31_26, null())"  &
+r.mapcalc "ssp1_infill_run32_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run32_26, null())"  &
+r.mapcalc "ssp1_infill_run33_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run33_26, null())"  &
+r.mapcalc "ssp1_infill_run34_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run34_26, null())"  &
+r.mapcalc "ssp1_infill_run35_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run35_26, null())"  &
+r.mapcalc "ssp1_infill_run36_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run36_26, null())"  &
+r.mapcalc "ssp1_infill_run37_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run37_26, null())"  &
+r.mapcalc "ssp1_infill_run38_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run38_26, null())"  &
+r.mapcalc "ssp1_infill_run39_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run39_26, null())"  &
+r.mapcalc "ssp1_infill_run40_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run40_26, null())"  &
+r.mapcalc "ssp1_infill_run41_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run41_26, null())"  &
+r.mapcalc "ssp1_infill_run42_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run42_26, null())"  &
+r.mapcalc "ssp1_infill_run43_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run43_26, null())"  &
+r.mapcalc "ssp1_infill_run44_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run44_26, null())"  &
+r.mapcalc "ssp1_infill_run45_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run45_26, null())"  &
+r.mapcalc "ssp1_infill_run46_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run46_26, null())"  &
+r.mapcalc "ssp1_infill_run47_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run47_26, null())"  &
+r.mapcalc "ssp1_infill_run48_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run48_26, null())"  &
+r.mapcalc "ssp1_infill_run49_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run49_26, null())"  &
+r.mapcalc "ssp1_infill_run50_26_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run50_26, null())" 
 
+r.series input=ssp1_infill_run1_26_newdev,ssp1_infill_run2_26_newdev,ssp1_infill_run3_26_newdev,ssp1_infill_run4_26_newdev,ssp1_infill_run5_26_newdev,ssp1_infill_run6_26_newdev,ssp1_infill_run7_26_newdev,ssp1_infill_run8_26_newdev,ssp1_infill_run9_26_newdev,ssp1_infill_run10_26_newdev,ssp1_infill_run11_26_newdev,ssp1_infill_run12_26_newdev,ssp1_infill_run13_26_newdev,ssp1_infill_run14_26_newdev,ssp1_infill_run15_26_newdev,ssp1_infill_run16_26_newdev,ssp1_infill_run17_26_newdev,ssp1_infill_run18_26_newdev,ssp1_infill_run19_26_newdev,ssp1_infill_run20_26_newdev,ssp1_infill_run21_26_newdev,ssp1_infill_run22_26_newdev,ssp1_infill_run23_26_newdev,ssp1_infill_run24_26_newdev,ssp1_infill_run25_26_newdev,ssp1_infill_run26_26_newdev,ssp1_infill_run27_26_newdev,ssp1_infill_run28_26_newdev,ssp1_infill_run29_26_newdev,ssp1_infill_run30_26_newdev,ssp1_infill_run31_26_newdev,ssp1_infill_run32_26_newdev,ssp1_infill_run33_26_newdev,ssp1_infill_run34_26_newdev,ssp1_infill_run35_26_newdev,ssp1_infill_run36_26_newdev,ssp1_infill_run37_26_newdev,ssp1_infill_run38_26_newdev,ssp1_infill_run39_26_newdev,ssp1_infill_run40_26_newdev,ssp1_infill_run41_26_newdev,ssp1_infill_run42_26_newdev,ssp1_infill_run43_26_newdev,ssp1_infill_run44_26_newdev,ssp1_infill_run45_26_newdev,ssp1_infill_run46_26_newdev,ssp1_infill_run47_26_newdev,ssp1_infill_run48_26_newdev,ssp1_infill_run49_26_newdev,ssp1_infill_run50_26_newdev output=ssp1_infill_dev_count_2050 method=sum 
 
+r.mapcalc "ssp1_infill_dev_prob_2050 = (ssp1_infill_dev_count_2050 / 50.0) * 100.0"
 
-r.series input=ssp1_sprawl_fin_run1_25_new,ssp1_sprawl_fin_run2_25_new,ssp1_sprawl_fin_run3_25_new,ssp1_sprawl_fin_run4_25_new,ssp1_sprawl_fin_run5_25_new,ssp1_sprawl_fin_run6_25_new,ssp1_sprawl_fin_run7_25_new,ssp1_sprawl_fin_run8_25_new,ssp1_sprawl_fin_run9_25_new,ssp1_sprawl_fin_run10_25_new,ssp1_sprawl_fin_run11_25_new,ssp1_sprawl_fin_run12_25_new,ssp1_sprawl_fin_run13_25_new,ssp1_sprawl_fin_run14_25_new,ssp1_sprawl_fin_run15_25_new,ssp1_sprawl_fin_run16_25_new,ssp1_sprawl_fin_run17_25_new,ssp1_sprawl_fin_run18_25_new,ssp1_sprawl_fin_run19_25_new,ssp1_sprawl_fin_run20_25_new,ssp1_sprawl_fin_run21_25_new,ssp1_sprawl_fin_run22_25_new,ssp1_sprawl_fin_run23_25_new,ssp1_sprawl_fin_run24_25_new,ssp1_sprawl_fin_run25_25_new,ssp1_sprawl_fin_run26_25_new,ssp1_sprawl_fin_run27_25_new,ssp1_sprawl_fin_run28_25_new,ssp1_sprawl_fin_run29_25_new,ssp1_sprawl_fin_run30_25_new,ssp1_sprawl_fin_run31_25_new,ssp1_sprawl_fin_run32_25_new,ssp1_sprawl_fin_run33_25_new,ssp1_sprawl_fin_run34_25_new,ssp1_sprawl_fin_run35_25_new,ssp1_sprawl_fin_run36_25_new,ssp1_sprawl_fin_run37_25_new,ssp1_sprawl_fin_run38_25_new,ssp1_sprawl_fin_run39_25_new,ssp1_sprawl_fin_run40_25_new,ssp1_sprawl_fin_run41_25_new,ssp1_sprawl_fin_run42_25_new,ssp1_sprawl_fin_run43_25_new,ssp1_sprawl_fin_run44_25_new,ssp1_sprawl_fin_run45_25_new,ssp1_sprawl_fin_run46_25_new,ssp1_sprawl_fin_run47_25_new,ssp1_sprawl_fin_run48_25_new,ssp1_sprawl_fin_run49_25_new,ssp1_sprawl_fin_run50_25_new output=ssp1_sprawl_fin_dev_count_2050 method=sum 
+# remove 0 probability
+r.mapcalc "ssp1_infill_dev_prob_2050_final = if(ssp1_infill_dev_prob_2050 >= 2, ssp1_infill_dev_prob_2050, null())"
 
-r.mapcalc "ssp1_dev_prob_2050 = (ssp1_sprawl_fin_dev_count_2050 / 50.0) * 100.0"
+# export as TIF
+r.out.gdal input=ssp1_infill_dev_prob_2050_final output=D:\FUTURES\secas_sbre_aligned_outputs\output_maps\ssp1_infill_dev_prob_2050_final.tif format=GTiff
+
 
 #2075
-r.mapcalc "ssp1_infill_run1_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run1_51, null())" --o &
-r.mapcalc "ssp1_infill_run2_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run2_51, null())" --o &
-r.mapcalc "ssp1_infill_run3_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run3_51, null())" --o &
-r.mapcalc "ssp1_infill_run4_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run4_51, null())" --o &
-r.mapcalc "ssp1_infill_run5_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run5_51, null())" --o &
-r.mapcalc "ssp1_infill_run6_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run6_51, null())" --o &
-r.mapcalc "ssp1_infill_run7_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run7_51, null())" --o &
-r.mapcalc "ssp1_infill_run8_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run8_51, null())" --o &
-r.mapcalc "ssp1_infill_run9_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run9_51, null())" --o &
-r.mapcalc "ssp1_infill_run10_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run10_51, null())" --o &
-r.mapcalc "ssp1_infill_run11_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run11_51, null())" --o &
-r.mapcalc "ssp1_infill_run12_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run12_51, null())" --o &
-r.mapcalc "ssp1_infill_run13_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run13_51, null())" --o &
-r.mapcalc "ssp1_infill_run14_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run14_51, null())" --o &
-r.mapcalc "ssp1_infill_run15_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run15_51, null())" --o &
-r.mapcalc "ssp1_infill_run16_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run16_51, null())" --o &
-r.mapcalc "ssp1_infill_run17_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run17_51, null())" --o &
-r.mapcalc "ssp1_infill_run18_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run18_51, null())" --o &
-r.mapcalc "ssp1_infill_run19_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run19_51, null())" --o &
-r.mapcalc "ssp1_infill_run20_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run20_51, null())" --o &
-r.mapcalc "ssp1_infill_run21_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run21_51, null())" --o &
-r.mapcalc "ssp1_infill_run22_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run22_51, null())" --o &
-r.mapcalc "ssp1_infill_run23_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run23_51, null())" --o &
-r.mapcalc "ssp1_infill_run24_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run24_51, null())" --o &
-r.mapcalc "ssp1_infill_run25_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run25_51, null())" --o &
-r.mapcalc "ssp1_infill_run26_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run26_51, null())" --o &
-r.mapcalc "ssp1_infill_run27_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run27_51, null())" --o &
-r.mapcalc "ssp1_infill_run28_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run28_51, null())" --o &
-r.mapcalc "ssp1_infill_run29_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run29_51, null())" --o &
-r.mapcalc "ssp1_infill_run30_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run30_51, null())" --o &
-r.mapcalc "ssp1_infill_run31_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run31_51, null())" --o &
-r.mapcalc "ssp1_infill_run32_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run32_51, null())" --o &
-r.mapcalc "ssp1_infill_run33_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run33_51, null())" --o &
-r.mapcalc "ssp1_infill_run34_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run34_51, null())" --o &
-r.mapcalc "ssp1_infill_run35_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run35_51, null())" --o &
-r.mapcalc "ssp1_infill_run36_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run36_51, null())" --o &
-r.mapcalc "ssp1_infill_run37_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run37_51, null())" --o &
-r.mapcalc "ssp1_infill_run38_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run38_51, null())" --o &
-r.mapcalc "ssp1_infill_run39_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run39_51, null())" --o &
-r.mapcalc "ssp1_infill_run40_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run40_51, null())" --o &
-r.mapcalc "ssp1_infill_run41_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run41_51, null())" --o &
-r.mapcalc "ssp1_infill_run42_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run42_51, null())" --o &
-r.mapcalc "ssp1_infill_run43_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run43_51, null())" --o &
-r.mapcalc "ssp1_infill_run44_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run44_51, null())" --o &
-r.mapcalc "ssp1_infill_run45_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run45_51, null())" --o &
-r.mapcalc "ssp1_infill_run46_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run46_51, null())" --o &
-r.mapcalc "ssp1_infill_run47_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run47_51, null())" --o &
-r.mapcalc "ssp1_infill_run48_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run48_51, null())" --o &
-r.mapcalc "ssp1_infill_run49_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run49_51, null())" --o &
-r.mapcalc "ssp1_infill_run50_51_newdev = if(isnull(urban_2024_clip_ref@PERMANENT), ssp1_infill_run50_51, null())" --o
+r.mapcalc "ssp1_infill_run1_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run1_51, null())"  &
+r.mapcalc "ssp1_infill_run2_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run2_51, null())"  &
+r.mapcalc "ssp1_infill_run3_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run3_51, null())"  &
+r.mapcalc "ssp1_infill_run4_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run4_51, null())"  &
+r.mapcalc "ssp1_infill_run5_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run5_51, null())"  &
+r.mapcalc "ssp1_infill_run6_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run6_51, null())"  &
+r.mapcalc "ssp1_infill_run7_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run7_51, null())"  &
+r.mapcalc "ssp1_infill_run8_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run8_51, null())"  &
+r.mapcalc "ssp1_infill_run9_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run9_51, null())"  &
+r.mapcalc "ssp1_infill_run10_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run10_51, null())"  &
+r.mapcalc "ssp1_infill_run11_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run11_51, null())"  &
+r.mapcalc "ssp1_infill_run12_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run12_51, null())"  &
+r.mapcalc "ssp1_infill_run13_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run13_51, null())"  &
+r.mapcalc "ssp1_infill_run14_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run14_51, null())"  &
+r.mapcalc "ssp1_infill_run15_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run15_51, null())"  &
+r.mapcalc "ssp1_infill_run16_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run16_51, null())"  &
+r.mapcalc "ssp1_infill_run17_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run17_51, null())"  &
+r.mapcalc "ssp1_infill_run18_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run18_51, null())"  &
+r.mapcalc "ssp1_infill_run19_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run19_51, null())"  &
+r.mapcalc "ssp1_infill_run20_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run20_51, null())"  &
+r.mapcalc "ssp1_infill_run21_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run21_51, null())"  &
+r.mapcalc "ssp1_infill_run22_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run22_51, null())"  &
+r.mapcalc "ssp1_infill_run23_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run23_51, null())"  &
+r.mapcalc "ssp1_infill_run24_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run24_51, null())"  &
+r.mapcalc "ssp1_infill_run25_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run25_51, null())"  &
+r.mapcalc "ssp1_infill_run26_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run26_51, null())"  &
+r.mapcalc "ssp1_infill_run27_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run27_51, null())"  &
+r.mapcalc "ssp1_infill_run28_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run28_51, null())"  &
+r.mapcalc "ssp1_infill_run29_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run29_51, null())"  &
+r.mapcalc "ssp1_infill_run30_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run30_51, null())"  &
+r.mapcalc "ssp1_infill_run31_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run31_51, null())"  &
+r.mapcalc "ssp1_infill_run32_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run32_51, null())"  &
+r.mapcalc "ssp1_infill_run33_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run33_51, null())"  &
+r.mapcalc "ssp1_infill_run34_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run34_51, null())"  &
+r.mapcalc "ssp1_infill_run35_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run35_51, null())"  &
+r.mapcalc "ssp1_infill_run36_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run36_51, null())"  &
+r.mapcalc "ssp1_infill_run37_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run37_51, null())"  &
+r.mapcalc "ssp1_infill_run38_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run38_51, null())"  &
+r.mapcalc "ssp1_infill_run39_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run39_51, null())"  &
+r.mapcalc "ssp1_infill_run40_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run40_51, null())"  &
+r.mapcalc "ssp1_infill_run41_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run41_51, null())"  &
+r.mapcalc "ssp1_infill_run42_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run42_51, null())"  &
+r.mapcalc "ssp1_infill_run43_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run43_51, null())"  &
+r.mapcalc "ssp1_infill_run44_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run44_51, null())"  &
+r.mapcalc "ssp1_infill_run45_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run45_51, null())"  &
+r.mapcalc "ssp1_infill_run46_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run46_51, null())"  &
+r.mapcalc "ssp1_infill_run47_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run47_51, null())"  &
+r.mapcalc "ssp1_infill_run48_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run48_51, null())"  &
+r.mapcalc "ssp1_infill_run49_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run49_51, null())"  &
+r.mapcalc "ssp1_infill_run50_51_newdev = if(isnull(initial_dev_ssp1), ssp1_infill_run50_51, null())" 
 
+r.series input=ssp1_infill_run1_51_newdev,ssp1_infill_run2_51_newdev,ssp1_infill_run3_51_newdev,ssp1_infill_run4_51_newdev,ssp1_infill_run5_51_newdev,ssp1_infill_run6_51_newdev,ssp1_infill_run7_51_newdev,ssp1_infill_run8_51_newdev,ssp1_infill_run9_51_newdev,ssp1_infill_run10_51_newdev,ssp1_infill_run11_51_newdev,ssp1_infill_run12_51_newdev,ssp1_infill_run13_51_newdev,ssp1_infill_run14_51_newdev,ssp1_infill_run15_51_newdev,ssp1_infill_run16_51_newdev,ssp1_infill_run17_51_newdev,ssp1_infill_run18_51_newdev,ssp1_infill_run19_51_newdev,ssp1_infill_run20_51_newdev,ssp1_infill_run21_51_newdev,ssp1_infill_run22_51_newdev,ssp1_infill_run23_51_newdev,ssp1_infill_run24_51_newdev,ssp1_infill_run25_51_newdev,ssp1_infill_run26_51_newdev,ssp1_infill_run27_51_newdev,ssp1_infill_run28_51_newdev,ssp1_infill_run29_51_newdev,ssp1_infill_run30_51_newdev,ssp1_infill_run31_51_newdev,ssp1_infill_run32_51_newdev,ssp1_infill_run33_51_newdev,ssp1_infill_run34_51_newdev,ssp1_infill_run35_51_newdev,ssp1_infill_run36_51_newdev,ssp1_infill_run37_51_newdev,ssp1_infill_run38_51_newdev,ssp1_infill_run39_51_newdev,ssp1_infill_run40_51_newdev,ssp1_infill_run41_51_newdev,ssp1_infill_run42_51_newdev,ssp1_infill_run43_51_newdev,ssp1_infill_run44_51_newdev,ssp1_infill_run45_51_newdev,ssp1_infill_run46_51_newdev,ssp1_infill_run47_51_newdev,ssp1_infill_run48_51_newdev,ssp1_infill_run49_51_newdev,ssp1_infill_run50_51_newdev output=ssp1_infill_dev_count_2075 method=sum
 
-r.series input=ssp1_sprawl_fin_run1_50_new,ssp1_sprawl_fin_run2_50_new,ssp1_sprawl_fin_run3_50_new,ssp1_sprawl_fin_run4_50_new,ssp1_sprawl_fin_run5_50_new,ssp1_sprawl_fin_run6_50_new,ssp1_sprawl_fin_run7_50_new,ssp1_sprawl_fin_run8_50_new,ssp1_sprawl_fin_run9_50_new,ssp1_sprawl_fin_run10_50_new,ssp1_sprawl_fin_run11_50_new,ssp1_sprawl_fin_run12_50_new,ssp1_sprawl_fin_run13_50_new,ssp1_sprawl_fin_run14_50_new,ssp1_sprawl_fin_run15_50_new,ssp1_sprawl_fin_run16_50_new,ssp1_sprawl_fin_run17_50_new,ssp1_sprawl_fin_run18_50_new,ssp1_sprawl_fin_run19_50_new,ssp1_sprawl_fin_run20_50_new,ssp1_sprawl_fin_run21_50_new,ssp1_sprawl_fin_run22_50_new,ssp1_sprawl_fin_run23_50_new,ssp1_sprawl_fin_run24_50_new,ssp1_sprawl_fin_run25_50_new,ssp1_sprawl_fin_run26_50_new,ssp1_sprawl_fin_run27_50_new,ssp1_sprawl_fin_run28_50_new,ssp1_sprawl_fin_run29_50_new,ssp1_sprawl_fin_run30_50_new,ssp1_sprawl_fin_run31_50_new,ssp1_sprawl_fin_run32_50_new,ssp1_sprawl_fin_run33_50_new,ssp1_sprawl_fin_run34_50_new,ssp1_sprawl_fin_run35_50_new,ssp1_sprawl_fin_run36_50_new,ssp1_sprawl_fin_run37_50_new,ssp1_sprawl_fin_run38_50_new,ssp1_sprawl_fin_run39_50_new,ssp1_sprawl_fin_run40_50_new,ssp1_sprawl_fin_run41_50_new,ssp1_sprawl_fin_run42_50_new,ssp1_sprawl_fin_run43_50_new,ssp1_sprawl_fin_run44_50_new,ssp1_sprawl_fin_run45_50_new,ssp1_sprawl_fin_run46_50_new,ssp1_sprawl_fin_run47_50_new,ssp1_sprawl_fin_run48_50_new,ssp1_sprawl_fin_run49_50_new,ssp1_sprawl_fin_run50_50_new output=ssp1_sprawl_fin_dev_count_2075 method=sum
+r.mapcalc "ssp1_infill_dev_prob_2075 = (ssp1_infill_dev_count_2075 / 50.0) * 100.0"
 
-r.mapcalc "ssp1_dev_prob_2075 = (ssp1_sprawl_fin_dev_count_2075 / 50.0) * 100.0"
+r.mapcalc "ssp1_infill_dev_prob_2075_final = if(ssp1_infill_dev_prob_2075 >= 2, ssp1_infill_dev_prob_2075, null())"
+
+# export as TIF
+r.out.gdal input=ssp1_infill_dev_prob_2075_final output=D:\FUTURES\secas_sbre_aligned_outputs\output_maps\ssp1_infill_dev_prob_2075_final.tif format=GTiff
 
 
 # SSP2
@@ -1056,8 +1070,6 @@ r.proj input=ssp2_dev_prob location=SBRE_FUTURES mapset=EBCI output=ssp2_dev_pro
 r.out.gdal input=ssp2_dev_prob_reproj output=D:\FUTURES\futures_outputs\ssp2_dev_prob_reproj.tif format=GTiff
 
 
+### agreement between all scenarios for high likelihood of development
 
-
-# EXPORT LAYERS FOR VISUALIZATION IN ARCGIS PRO
-
-r.out.gdal input=urban_2024_reproj output=D:\FUTURES\futures_outputs\urban_2024_reproj.tif format=GTiff
+r.mapcalc "ssp_agreement_high = if(ssp5_sprawl_dev_prob_class_lowhigh_reproj@PERMANENT == 2 && ssp2_dev_prob_class_lowhigh_reproj@PERMANENT == 2 && ssp1_infill_dev_prob_class_lowhigh_reproj@PERMANENT == 2,2,null())"
