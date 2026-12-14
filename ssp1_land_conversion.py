@@ -17,11 +17,6 @@ developed_category = 22
 output_csv = "ssp1_infill_landcover_summary.csv"
 summary_csv = "ssp1_infill_landcover_summary_stats.csv"
 
-gs.run_command(
-    "g.region",
-    raster=master_sbre_grid
-)
-
 # Cell area in hectares
 region = gs.parse_command("g.region", flags="g")
 
