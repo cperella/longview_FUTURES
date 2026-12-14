@@ -9,7 +9,7 @@ import grass.script as gs
 # --------------------------------------------------
 
 baseline = "landuse_2024@PERMANENT"
-scenario = "ssp1_infill_fin_run"
+scenario = "ssp1_infill_run"
 runs = range(1, 51)
 developed_category = 22
 
