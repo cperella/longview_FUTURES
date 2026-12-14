@@ -1210,3 +1210,11 @@ r.mapcalc "ssp_agreement_high = if(ssp5_sprawl_dev_prob_class == 2 && ssp2_dev_p
 
 # export as TIF
 r.out.gdal input=ssp_agreement_high output=D:\FUTURES\secas_sbre_aligned_outputs\output_maps\ssp_agreement_high.tif format=GTiff
+
+### export 1 stochastic run from each scenario
+
+r.out.gdal input=ssp1_infill_run20_bin output=D:\FUTURES\secas_sbre_aligned_outputs\output_maps\ssp1_infill_run20_bin.tif format=GTiff
+
+r.out.gdal input=ssp2_run20_bin output=D:\FUTURES\secas_sbre_aligned_outputs\output_maps\ssp2_run20_bin.tif format=GTiff
+
+r.out.gdal input=ssp5_sprawl_run20_bin output=D:\FUTURES\secas_sbre_aligned_outputs\output_maps\ssp5_sprawl_run20_bin.tif format=GTiff
