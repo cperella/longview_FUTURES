@@ -1,3 +1,5 @@
+### this script creates a final land-cover raster for each simulation run, assigns new development to category 22 (low-density development), counts forest, agriculture, and developed cells, and summarizes the mean and std across all 50 runs for SSP1 infill scenario
+
 import csv
 import numpy as np
 import grass.script as gs
@@ -6,30 +8,18 @@ import grass.script as gs
 # SETTINGS
 # --------------------------------------------------
 
-# Baseline landcover in PERMANENT
 baseline = "landuse_2024@PERMANENT"
-
-# Scenario settings
 scenario = "ssp1_infill_fin_run"
+runs = range(1, 51)
+developed_category = 22
 
 # Output filenames
 output_csv = "ssp1_infill_landcover_summary.csv"
 summary_csv = "ssp1_infill_landcover_summary_stats.csv"
 
-runs = range(1, 51)
-
-developed_category = 22
-
-# --------------------------------------------------
-# SET REGION
-# --------------------------------------------------
-
-# All scenarios now share the same grid.
-# Use the common 2024 baseline to establish the region.
-
 gs.run_command(
     "g.region",
-    raster=baseline
+    raster=master_sbre_grid
 )
 
 # Cell area in hectares
@@ -160,10 +150,6 @@ with open(summary_csv, "w", newline="") as f:
 
     writer.writeheader()
     writer.writerows(summary)
-
-# --------------------------------------------------
-# PRINT RESULTS
-# --------------------------------------------------
 
 print("\nMean +/- standard deviation across 50 runs:")
 
