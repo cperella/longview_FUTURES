@@ -1,4 +1,5 @@
 ### this script creates a final land-cover raster for each simulation run, assigns new development to category 22 (low-density development), counts forest, agriculture, and developed cells, and summarizes the mean and std across all 50 runs for SSP2 scenario
+
 import csv
 import numpy as np
 import grass.script as gs
@@ -7,26 +8,25 @@ import grass.script as gs
 # SETTINGS
 # --------------------------------------------------
 
-baseline = "landuse_2024@annual_NLCD"
-scenario = "ssp2_fin_run"
-mapset = "EBCI"
+baseline = "landuse_2024@PERMANENT"
+scenario = "ssp2_run"
 runs = range(1, 51)
-
 developed_category = 22
-output_csv = "ssp2_landcover_summary.csv"
 
-# Use the SSP2 grid for all calculations
-gs.run_command(
-    "g.region",
-    raster="ssp2_fin_run1@annual_NLCD"
-)
+# Output filenames
+output_csv = "D:\FUTURES\secas_sbre_aligned_outputs\ssp2_landcover_summary.csv"
+summary_csv = "D:\FUTURES\secas_sbre_aligned_outputs\ssp2_landcover_summary_stats.csv"
+
 
 # Cell area in hectares
 region = gs.parse_command("g.region", flags="g")
+
 cell_area_ha = (
     float(region["nsres"]) *
     float(region["ewres"]) / 10000
 )
+
+print(f"Cell area: {cell_area_ha:.4f} ha")
 
 # --------------------------------------------------
 # PROCESS SIMULATION RUNS
@@ -35,7 +35,9 @@ cell_area_ha = (
 results = []
 
 for run in runs:
-    sim = f"{scenario}{run}@{mapset}"
+
+    # Scenario rasters are in the current mapset
+    sim = f"{scenario}{run}"
     output = f"{scenario}{run}_landcover_final"
 
     print(f"Processing {sim} ({run}/50)")
@@ -63,6 +65,7 @@ for run in runs:
     }
 
     for line in stats.strip().splitlines():
+
         parts = line.split()
 
         if len(parts) != 2:
@@ -72,10 +75,13 @@ for run in runs:
 
         if 21 <= cat <= 24:
             counts["developed"] += cells
+
         elif cat in (81, 82):
             counts["agriculture"] += cells
+
         elif 41 <= cat <= 43:
             counts["forest"] += cells
+
         else:
             counts["other"] += cells
 
@@ -83,6 +89,7 @@ for run in runs:
     row = {"run": run}
 
     for group, cells in counts.items():
+
         row[f"{group}_cells"] = cells
         row[f"{group}_ha"] = cells * cell_area_ha
 
@@ -97,10 +104,12 @@ groups = ["forest", "agriculture", "other", "developed"]
 summary = []
 
 for group in groups:
+
     cells = np.array(
         [row[f"{group}_cells"] for row in results],
         dtype=float
     )
+
     hectares = np.array(
         [row[f"{group}_ha"] for row in results],
         dtype=float
@@ -119,26 +128,29 @@ for group in groups:
 # --------------------------------------------------
 
 with open(output_csv, "w", newline="") as f:
+
     writer = csv.DictWriter(
         f,
         fieldnames=results[0].keys()
     )
+
     writer.writeheader()
     writer.writerows(results)
 
-summary_csv = "ssp2_landcover_summary_stats.csv"
-
 with open(summary_csv, "w", newline="") as f:
+
     writer = csv.DictWriter(
         f,
         fieldnames=summary[0].keys()
     )
+
     writer.writeheader()
     writer.writerows(summary)
 
 print("\nMean +/- standard deviation across 50 runs:")
 
 for row in summary:
+
     print(
         f"{row['landcover_group']}: "
         f"{row['mean_hectares']:,.2f} +/- "
@@ -147,7 +159,3 @@ for row in summary:
 
 print(f"\nPer-run results saved to: {output_csv}")
 print(f"Summary statistics saved to: {summary_csv}")
-
-
-### to run this in Python shell in GRASS:
-### exec(open(r"D:\FUTURES\ssp2_conversion_to_developed.py").read())
